@@ -1,0 +1,19 @@
+apiVersion: 1
+
+datasources:
+  - name: TelcoBol_PostgreSQL
+    type: postgres
+    url: postgres:5432
+    user: $TELCOBOL_PG_USER
+    secureJsonData:
+      password: $TELCOBOL_PG_PASS
+    jsonData:
+      database: $TELCOBOL_PG_DB
+      sslmode: disable
+      maxOpenConns: 10
+      maxIdleConns: 2
+      connMaxLifetime: 14400
+      postgresVersion: 1500
+      timescaledb: false
+    isDefault: true
+    editable: true

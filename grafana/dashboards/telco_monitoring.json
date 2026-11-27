@@ -1,0 +1,329 @@
+{
+  "__inputs": [],
+  "__requires": [
+    { "type": "grafana",    "id": "grafana",  "name": "Grafana",  "version": "10.4.0" },
+    { "type": "datasource", "id": "postgres", "name": "PostgreSQL" }
+  ],
+  "annotations": { "list": [] },
+  "description": "TelcoBol — Monitoreo de Red y KPIs Operativos",
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 1,
+  "id": null,
+  "links": [],
+  "panels": [
+
+    {
+      "id": 1, "type": "stat",
+      "title": "Disponibilidad Promedio de Red (%)",
+      "gridPos": { "h": 4, "w": 4, "x": 0, "y": 0 },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent", "decimals": 1,
+          "thresholds": { "mode": "absolute", "steps": [
+            { "color": "red", "value": null },
+            { "color": "orange", "value": 95 },
+            { "color": "green", "value": 98 }
+          ]},
+          "mappings": []
+        }
+      },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "orientation": "auto", "colorMode": "background", "graphMode": "none" },
+      "targets": [{
+        "datasource": { "type": "postgres", "uid": "${DS_TELCOBOL_POSTGRESQL}" },
+        "rawSql": "SELECT ROUND(AVG(disponibilidad_avg)::numeric, 2) AS \"Disponibilidad\" FROM gold.kpi_celda;",
+        "format": "table", "refId": "A"
+      }]
+    },
+
+    {
+      "id": 2, "type": "stat",
+      "title": "Tasa de Caída Promedio (%)",
+      "gridPos": { "h": 4, "w": 4, "x": 4, "y": 0 },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent", "decimals": 2,
+          "thresholds": { "mode": "absolute", "steps": [
+            { "color": "green", "value": null },
+            { "color": "orange", "value": 2 },
+            { "color": "red", "value": 5 }
+          ]}
+        }
+      },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "background", "graphMode": "none" },
+      "targets": [{
+        "datasource": { "type": "postgres", "uid": "${DS_TELCOBOL_POSTGRESQL}" },
+        "rawSql": "SELECT ROUND(AVG(tasa_caida_avg)::numeric, 2) AS \"Tasa Caida\" FROM gold.kpi_celda;",
+        "format": "table", "refId": "A"
+      }]
+    },
+
+    {
+      "id": 3, "type": "stat",
+      "title": "Dispositivos con Alarma",
+      "gridPos": { "h": 4, "w": 4, "x": 8, "y": 0 },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "thresholds": { "mode": "absolute", "steps": [
+            { "color": "green", "value": null },
+            { "color": "orange", "value": 10 },
+            { "color": "red", "value": 50 }
+          ]}
+        }
+      },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "background", "graphMode": "none" },
+      "targets": [{
+        "datasource": { "type": "postgres", "uid": "${DS_TELCOBOL_POSTGRESQL}" },
+        "rawSql": "SELECT SUM(con_alarma) AS \"Con Alarma\" FROM gold.dispositivos_estado;",
+        "format": "table", "refId": "A"
+      }]
+    },
+
+    {
+      "id": 4, "type": "stat",
+      "title": "Incidencias Abiertas",
+      "gridPos": { "h": 4, "w": 4, "x": 12, "y": 0 },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "thresholds": { "mode": "absolute", "steps": [
+            { "color": "green", "value": null },
+            { "color": "orange", "value": 5 },
+            { "color": "red", "value": 20 }
+          ]}
+        }
+      },
+      "options": { "reduceOptions": { "calcs": ["sum"] }, "colorMode": "background", "graphMode": "none" },
+      "targets": [{
+        "datasource": { "type": "postgres", "uid": "${DS_TELCOBOL_POSTGRESQL}" },
+        "rawSql": "SELECT SUM(abiertas) AS \"Abiertas\" FROM gold.incidencias_resumen;",
+        "format": "table", "refId": "A"
+      }]
+    },
+
+    {
+      "id": 5, "type": "stat",
+      "title": "Congestion Promedio (%)",
+      "gridPos": { "h": 4, "w": 4, "x": 16, "y": 0 },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent", "decimals": 1,
+          "thresholds": { "mode": "absolute", "steps": [
+            { "color": "green", "value": null },
+            { "color": "orange", "value": 50 },
+            { "color": "red", "value": 80 }
+          ]}
+        }
+      },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "background", "graphMode": "none" },
+      "targets": [{
+        "datasource": { "type": "postgres", "uid": "${DS_TELCOBOL_POSTGRESQL}" },
+        "rawSql": "SELECT ROUND(AVG(congestion_avg)::numeric, 1) AS \"Congestion\" FROM gold.kpi_celda;",
+        "format": "table", "refId": "A"
+      }]
+    },
+
+    {
+      "id": 6, "type": "stat",
+      "title": "Throughput Promedio (Mbps)",
+      "gridPos": { "h": 4, "w": 4, "x": 20, "y": 0 },
+      "fieldConfig": {
+        "defaults": { "unit": "Mbps", "decimals": 0,
+          "thresholds": { "mode": "absolute", "steps": [
+            { "color": "red", "value": null },
+            { "color": "orange", "value": 400 },
+            { "color": "green", "value": 700 }
+          ]}
+        }
+      },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "background", "graphMode": "none" },
+      "targets": [{
+        "datasource": { "type": "postgres", "uid": "${DS_TELCOBOL_POSTGRESQL}" },
+        "rawSql": "SELECT ROUND(AVG(throughput_avg)::numeric, 0) AS \"Throughput\" FROM gold.kpi_celda;",
+        "format": "table", "refId": "A"
+      }]
+    },
+
+    {
+      "id": 7, "type": "table",
+      "title": "KPI por Celda",
+      "gridPos": { "h": 8, "w": 14, "x": 0, "y": 4 },
+      "fieldConfig": {
+        "defaults": { "custom": { "align": "auto", "displayMode": "auto" } },
+        "overrides": [
+          { "matcher": { "id": "byName", "options": "disponibilidad_avg" },
+            "properties": [{ "id": "custom.displayMode", "value": "color-background" },
+              { "id": "thresholds", "value": { "mode": "absolute", "steps": [
+                { "color": "red", "value": null }, { "color": "orange", "value": 95 }, { "color": "green", "value": 98 }
+              ]}}
+          ]},
+          { "matcher": { "id": "byName", "options": "tasa_caida_avg" },
+            "properties": [{ "id": "custom.displayMode", "value": "color-background" },
+              { "id": "thresholds", "value": { "mode": "absolute", "steps": [
+                { "color": "green", "value": null }, { "color": "orange", "value": 2 }, { "color": "red", "value": 5 }
+              ]}}
+          ]},
+          { "matcher": { "id": "byName", "options": "congestion_avg" },
+            "properties": [{ "id": "custom.displayMode", "value": "color-background" },
+              { "id": "thresholds", "value": { "mode": "absolute", "steps": [
+                { "color": "green", "value": null }, { "color": "orange", "value": 50 }, { "color": "red", "value": 80 }
+              ]}}
+          ]}
+        ]
+      },
+      "options": { "sortBy": [{ "displayName": "disponibilidad_avg", "desc": false }] },
+      "targets": [{
+        "datasource": { "type": "postgres", "uid": "${DS_TELCOBOL_POSTGRESQL}" },
+        "rawSql": "SELECT celda_id, disponibilidad_avg, tasa_caida_avg, congestion_avg, trafico_avg_gbh, throughput_avg, total_mediciones, mediciones_criticas FROM gold.kpi_celda ORDER BY disponibilidad_avg ASC;",
+        "format": "table", "refId": "A"
+      }]
+    },
+
+    {
+      "id": 8, "type": "piechart",
+      "title": "Dispositivos por Estado",
+      "gridPos": { "h": 8, "w": 10, "x": 14, "y": 4 },
+      "fieldConfig": { "defaults": { "color": { "mode": "palette-classic" } } },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "legend": { "displayMode": "table", "placement": "right", "values": ["value", "percent"] } },
+      "targets": [{
+        "datasource": { "type": "postgres", "uid": "${DS_TELCOBOL_POSTGRESQL}" },
+        "rawSql": "SELECT estado, SUM(total_dispositivos) AS total FROM gold.dispositivos_estado GROUP BY estado;",
+        "format": "table", "refId": "A"
+      }]
+    },
+
+    {
+      "id": 9, "type": "bargauge",
+      "title": "Temperatura Promedio por Estado de Dispositivo",
+      "gridPos": { "h": 7, "w": 12, "x": 0, "y": 12 },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "celsius",
+          "thresholds": { "mode": "absolute", "steps": [
+            { "color": "green", "value": null },
+            { "color": "orange", "value": 55 },
+            { "color": "red", "value": 70 }
+          ]},
+          "min": 0, "max": 100
+        }
+      },
+      "options": { "orientation": "horizontal", "reduceOptions": { "calcs": ["lastNotNull"] }, "displayMode": "gradient" },
+      "targets": [{
+        "datasource": { "type": "postgres", "uid": "${DS_TELCOBOL_POSTGRESQL}" },
+        "rawSql": "SELECT estado AS metric, ROUND(AVG(temp_promedio)::numeric,1) AS \"Temperatura\" FROM gold.dispositivos_estado GROUP BY estado;",
+        "format": "table", "refId": "A"
+      }]
+    },
+
+    {
+      "id": 10, "type": "barchart",
+      "title": "Tráfico por Ciudad y Tecnología (GB)",
+      "gridPos": { "h": 7, "w": 12, "x": 12, "y": 12 },
+      "fieldConfig": { "defaults": { "unit": "decmbytes" } },
+      "options": { "barWidth": 0.7, "groupWidth": 0.7, "legend": { "displayMode": "list", "placement": "bottom" }, "orientation": "auto" },
+      "targets": [{
+        "datasource": { "type": "postgres", "uid": "${DS_TELCOBOL_POSTGRESQL}" },
+        "rawSql": "SELECT ciudad, tecnologia, ROUND(SUM(total_datos_mb)/1024::numeric,2) AS gb FROM gold.trafico_ciudad GROUP BY ciudad, tecnologia ORDER BY ciudad, tecnologia;",
+        "format": "table", "refId": "A"
+      }]
+    },
+
+    {
+      "id": 11, "type": "table",
+      "title": "Incidencias por Celda y Severidad",
+      "gridPos": { "h": 7, "w": 12, "x": 0, "y": 19 },
+      "fieldConfig": {
+        "defaults": { "custom": { "align": "auto" } },
+        "overrides": [
+          { "matcher": { "id": "byName", "options": "severidad" },
+            "properties": [{ "id": "custom.displayMode", "value": "color-text" },
+              { "id": "mappings", "value": [
+                { "type": "value", "options": { "alta": { "color": "red",    "index": 0 } } },
+                { "type": "value", "options": { "media":{ "color": "orange", "index": 1 } } },
+                { "type": "value", "options": { "baja": { "color": "green",  "index": 2 } } }
+              ]}
+          ]}
+        ]
+      },
+      "targets": [{
+        "datasource": { "type": "postgres", "uid": "${DS_TELCOBOL_POSTGRESQL}" },
+        "rawSql": "SELECT celda_id, ciudad, tecnologia, severidad, total, abiertas, cerradas FROM gold.incidencias_resumen ORDER BY abiertas DESC, severidad;",
+        "format": "table", "refId": "A"
+      }]
+    },
+
+    {
+      "id": 12, "type": "barchart",
+      "title": "Eventos de Riesgo por Tipo",
+      "gridPos": { "h": 7, "w": 12, "x": 12, "y": 19 },
+      "fieldConfig": { "defaults": { "unit": "short" } },
+      "options": { "orientation": "horizontal", "legend": { "displayMode": "list", "placement": "bottom" } },
+      "targets": [{
+        "datasource": { "type": "postgres", "uid": "${DS_TELCOBOL_POSTGRESQL}" },
+        "rawSql": "SELECT tipo_evento, nivel_riesgo, total_eventos, ROUND(riesgo_promedio::numeric,3) AS riesgo_avg FROM gold.eventos_riesgo ORDER BY total_eventos DESC;",
+        "format": "table", "refId": "A"
+      }]
+    },
+
+    {
+      "id": 13, "type": "table",
+      "title": "ARPU por Plan",
+      "gridPos": { "h": 6, "w": 12, "x": 0, "y": 26 },
+      "fieldConfig": {
+        "defaults": { "custom": { "align": "auto" } },
+        "overrides": [
+          { "matcher": { "id": "byName", "options": "arpu" },
+            "properties": [{ "id": "unit", "value": "currencyBSD" }, { "id": "decimals", "value": 2 }]
+          },
+          { "matcher": { "id": "byName", "options": "ingresos_total" },
+            "properties": [{ "id": "unit", "value": "currencyBSD" }]
+          }
+        ]
+      },
+      "targets": [{
+        "datasource": { "type": "postgres", "uid": "${DS_TELCOBOL_POSTGRESQL}" },
+        "rawSql": "SELECT nombre_plan, tecnologia, tipo_plan, total_clientes, arpu, ingresos_total, pagos_exitosos, pagos_fallidos FROM gold.arpu_plan ORDER BY arpu DESC;",
+        "format": "table", "refId": "A"
+      }]
+    },
+
+    {
+      "id": 14, "type": "barchart",
+      "title": "Recargas por Canal",
+      "gridPos": { "h": 6, "w": 12, "x": 12, "y": 26 },
+      "fieldConfig": { "defaults": { "unit": "currencyBSD" } },
+      "options": { "orientation": "auto", "legend": { "displayMode": "list", "placement": "bottom" } },
+      "targets": [{
+        "datasource": { "type": "postgres", "uid": "${DS_TELCOBOL_POSTGRESQL}" },
+        "rawSql": "SELECT canal, SUM(total_recargas) AS total_recargas, ROUND(SUM(monto_total)::numeric,2) AS monto_total FROM gold.recargas_canal GROUP BY canal ORDER BY monto_total DESC;",
+        "format": "table", "refId": "A"
+      }]
+    }
+
+  ],
+
+  "refresh": "1m",
+  "schemaVersion": 39,
+  "tags": ["telcobol", "red", "kpi", "telco"],
+  "templating": {
+    "list": [
+      {
+        "current": {},
+        "hide": 2,
+        "includeAll": false,
+        "name": "DS_TELCOBOL_POSTGRESQL",
+        "options": [],
+        "query": "postgres",
+        "refresh": 1,
+        "type": "datasource"
+      }
+    ]
+  },
+  "time": { "from": "now-24h", "to": "now" },
+  "timepicker": {},
+  "timezone": "browser",
+  "title": "TelcoBol — Monitoreo de Red",
+  "uid": "telcobol-network-monitoring",
+  "version": 1
+}

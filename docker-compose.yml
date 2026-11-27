@@ -1,0 +1,129 @@
+version: "3.9"
+
+# ─────────────────────────────────────────────────────────
+#  TelcoBol  ·  Open Source Local Stack
+#  MinIO · PostgreSQL · Dagster · Apache Superset · Grafana
+# ─────────────────────────────────────────────────────────
+
+networks:
+  telcobol_net:
+    driver: bridge
+
+volumes:
+  minio_data:
+  postgres_data:
+  grafana_data:
+  superset_data:
+
+services:
+
+  # ── 1. MinIO — Data Lake S3-compatible ──────────────────
+  minio:
+    image: minio/minio:latest
+    container_name: telcobol_minio
+    networks: [telcobol_net]
+    ports:
+      - "9000:9000"    # S3 API
+      - "9001:9001"    # Web Console
+    environment:
+      MINIO_ROOT_USER: ${MINIO_USER:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_PASS:?Configura MINIO_PASS en .env}
+    command: server /data --console-address ":9001"
+    volumes:
+      - minio_data:/data
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ── 2. PostgreSQL — Metadata + Gold Layer ───────────────
+  postgres:
+    image: postgres:15-alpine
+    container_name: telcobol_postgres
+    networks: [telcobol_net]
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_USER: ${PG_USER:-telcobol}
+      POSTGRES_PASSWORD: ${PG_PASS:?Configura PG_PASS en .env}
+      POSTGRES_DB: ${PG_DB:-telcobol}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./postgres/init.sql:/docker-entrypoint-initdb.d/init.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${PG_USER:-telcobol}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ── 3. Dagster — Orquestación de Pipelines ──────────────
+  dagster:
+    build:
+      context: ./dagster_app
+      dockerfile: Dockerfile
+    container_name: telcobol_dagster
+    networks: [telcobol_net]
+    ports:
+      - "3000:3000"
+    environment:
+      DAGSTER_HOME: /opt/dagster/dagster_home
+      MINIO_ENDPOINT: http://minio:9000
+      MINIO_ACCESS_KEY: ${MINIO_USER:-minioadmin}
+      MINIO_SECRET_KEY: ${MINIO_PASS:?Configura MINIO_PASS en .env}
+      POSTGRES_HOST: postgres
+      POSTGRES_USER: ${PG_USER:-telcobol}
+      POSTGRES_PASSWORD: ${PG_PASS:?Configura PG_PASS en .env}
+      POSTGRES_DB: ${PG_DB:-telcobol}
+    volumes:
+      - ./dagster_app:/opt/dagster/app
+      - ./data:/opt/dagster/data
+    working_dir: /opt/dagster/app
+    command: dagster dev -h 0.0.0.0 -p 3000
+    depends_on:
+      postgres:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+
+  # ── 4. Apache Superset — Dashboards BI ─────────────────
+  superset:
+    build:
+      context: ./superset
+      dockerfile: Dockerfile
+    container_name: telcobol_superset
+    networks: [telcobol_net]
+    ports:
+      - "8088:8088"
+    environment:
+      SUPERSET_SECRET_KEY: ${SUPERSET_KEY:?Configura SUPERSET_KEY en .env}
+      SUPERSET_ADMIN_PASSWORD: ${SUPERSET_ADMIN_PASS:-${GRAFANA_PASS}}
+      DATABASE_URL: postgresql+psycopg2://${PG_USER:-telcobol}:${PG_PASS:?Configura PG_PASS en .env}@postgres:5432/${PG_DB:-telcobol}
+    volumes:
+      - superset_data:/app/superset_home
+      - ./superset/superset_config.py:/app/pythonpath/superset_config.py
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  # ── 5. Grafana — Monitoreo Tiempo Real ──────────────────
+  grafana:
+    image: grafana/grafana:10.4.0
+    container_name: telcobol_grafana
+    networks: [telcobol_net]
+    ports:
+      - "3001:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASS:?Configura GRAFANA_PASS en .env}
+      TELCOBOL_PG_USER: ${PG_USER:-telcobol}
+      TELCOBOL_PG_PASS: ${PG_PASS:?Configura PG_PASS en .env}
+      TELCOBOL_PG_DB: ${PG_DB:-telcobol}
+      GF_INSTALL_PLUGINS: grafana-piechart-panel
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./grafana/provisioning:/etc/grafana/provisioning
+      - ./grafana/dashboards:/var/lib/grafana/dashboards
+    depends_on:
+      postgres:
+        condition: service_healthy
